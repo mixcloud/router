@@ -1,10 +1,10 @@
-import { useSelector } from '@tanstack/react-store'
 import {
   composeSsrBodyScripts,
   deepEqual,
   getSsrBodyScriptParts,
 } from '@tanstack/router-core'
 import { isServer } from '@tanstack/router-core/isServer'
+import { useSelector } from './routerStores'
 import { Asset } from './Asset'
 import { useRouter } from './useRouter'
 import type { RouterManagedTag } from '@tanstack/router-core'

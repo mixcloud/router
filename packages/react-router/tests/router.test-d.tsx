@@ -253,3 +253,12 @@ test('when creating a router with custom router history', () => {
   expectTypeOf(router.history).toMatchTypeOf<RouterHistory>()
   expectTypeOf(router.history).toEqualTypeOf<typeof customRouterHistory>()
 })
+
+test('experimental stores preserve route tree inference', () => {
+  const routeTree = createRootRoute()
+  const router = createRouter({
+    routeTree,
+    experimental_createStore: <T,>(_value: T) => ({ update: (_next: T) => {} }),
+  })
+  expectTypeOf(router.routeTree).toEqualTypeOf<typeof routeTree>()
+})

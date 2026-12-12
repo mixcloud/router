@@ -1,9 +1,9 @@
 'use client'
 
 import * as React from 'react'
-import { useSelector } from '@tanstack/react-store'
 import { rootRouteId } from '@tanstack/router-core'
 import { isServer } from '@tanstack/router-core/isServer'
+import { useSelector } from './routerStores'
 import { CatchBoundary } from './CatchBoundary'
 import { useRouter } from './useRouter'
 import { useStructuralSharing } from './useMatch'
@@ -88,7 +88,12 @@ function MatchesInner() {
       : // eslint-disable-next-line react-hooks/rules-of-hooks
         useSelector(
           router.stores.matches,
-          (value) => acknowledgement[0 /* offered */] ?? value,
+          // A higher-priority render can still be reading the old matches.
+          // Only acknowledge an offer together with its published snapshot.
+          (value) =>
+            value === router.stores.matches.get()
+              ? (acknowledgement[0 /* offered */] ?? value)
+              : value,
         )
   const match = matches[0]
   const routeId = match?.routeId

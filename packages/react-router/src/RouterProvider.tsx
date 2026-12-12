@@ -80,7 +80,7 @@ export type RouterProps<
     TRouter['history'],
     TDehydrated
   >,
-  'context' | 'pathParamsAllowedCharacters'
+  'context' | 'pathParamsAllowedCharacters' | 'experimental_createStore'
 > & {
   router: TRouter
   context?: Partial<

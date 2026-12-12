@@ -1,5 +1,5 @@
-import { useSelector } from '@tanstack/react-store'
 import { isServer } from '@tanstack/router-core/isServer'
+import { useSelector } from './routerStores'
 import { useRouter } from './useRouter'
 
 export function useCanGoBack() {
