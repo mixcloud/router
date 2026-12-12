@@ -114,6 +114,8 @@ export class Router<
       TDehydrated
     >,
   ) {
-    super(options, getStoreFactory)
+    super(options, (opts) =>
+      getStoreFactory(opts, options.experimental_createStore),
+    )
   }
 }

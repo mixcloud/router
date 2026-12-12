@@ -1,5 +1,4 @@
 import * as React from 'react'
-import { useSelector } from '@tanstack/react-store'
 import {
   _getAssetMatches,
   appendUniqueUserTags,
@@ -10,6 +9,7 @@ import {
   resolveManifestCssLink,
 } from '@tanstack/router-core'
 import { isServer } from '@tanstack/router-core/isServer'
+import { useSelector } from './routerStores'
 import { useRouter } from './useRouter'
 import type {
   AnyRouteMatch,

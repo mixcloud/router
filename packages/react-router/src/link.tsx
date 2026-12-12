@@ -10,8 +10,11 @@ import {
   removeTrailingSlash,
 } from '@tanstack/router-core'
 import { isServer } from '@tanstack/router-core/isServer'
+import { readStore } from './routerStores'
+import { useLayoutEffect } from './utils'
 import { useRouter } from './useRouter'
 import { createLinkScope, matchContext } from './matchContext'
+import type { LinkScope } from './matchContext'
 
 import type {
   ActiveOptions,
@@ -28,9 +31,28 @@ import type {
   ValidateLinkOptionsArray,
 } from './typePrimitives'
 
+function useLinkState(
+  subscribe: LinkScope[1],
+  get: () => LinkState,
+  createStore: NonNullable<AnyRouter['options']['experimental_createStore']>,
+) {
+  const store = React.useMemo(() => createStore(get()), [createStore, get])
+  useLayoutEffect(() => {
+    const update = () => store.update(get())
+    const unsubscribe = subscribe(update)
+    update()
+    return unsubscribe
+  }, [store, subscribe, get])
+  return readStore(store)
+}
+
 // Undefined active state marks an external or blocked link.
 // Keep that classification with the href instead of parsing it again on render.
-type LinkState = [href: string | undefined, isActive?: boolean]
+type LinkState = [
+  href: string | undefined,
+  isActive?: boolean,
+  destination?: { _fromLocation: ParsedLocation },
+]
 
 // Keep referentially stable values while their contents are equal. Links
 // routinely pass inline `params` / `search` object literals, which would
@@ -254,6 +276,8 @@ export function useLinkProps<
   const scope = ((router.stores._linkScopes ??= {})[routeId!] ??=
     createLinkScope(router, routeId))
 
+  const createStore = router.stores.location._concurrent?.()?.createStore
+
   // `dest` is the link's own copy of the options from the render that last
   // changed the link: one stable object per link lets the router reuse
   // location-independent results. It also carries the location the link
@@ -262,7 +286,7 @@ export function useLinkProps<
   // location so React can bail out on an unchanged state, and derives eagerly
   // inside the scope's notification.
   // eslint-disable-next-line react-hooks/rules-of-hooks
-  const [dest, getLinkState, getHydrationState] = React.useMemo(() => {
+  const [base, getLinkState, getHydrationState] = React.useMemo(() => {
     // Direct destinations and the router's allowlist are stable for this snapshot.
     const directExternalLink = resolveExternalLink(to, router.protocolAllowlist)
     if (directExternalLink !== undefined) {
@@ -302,7 +326,9 @@ export function useLinkProps<
           state[0 /* href */] !== href ||
           state[1 /* isActive */] !== isActive
         ) {
-          state = [href, isActive]
+          // A pending navigation may compute the next href while the old
+          // Link is still interactive. Its handlers need the old destination.
+          state = createStore ? [href, isActive, { ...dest }] : [href, isActive]
         }
         source = location
       }
@@ -326,6 +352,7 @@ export function useLinkProps<
   }, [
     router,
     scope,
+    createStore,
     options.from,
     options.hash,
     options.href,
@@ -339,12 +366,15 @@ export function useLinkProps<
     disabled,
   ])
 
-  // eslint-disable-next-line react-hooks/rules-of-hooks
-  const [href, isActive] = React.useSyncExternalStore(
-    scope[1 /* subscribe */],
-    getLinkState,
-    getHydrationState || getLinkState,
-  )
+  const [href, isActive, dest = base] = createStore
+    ? // eslint-disable-next-line react-hooks/rules-of-hooks -- fixed at router creation
+      useLinkState(scope[1 /* subscribe */], getLinkState, createStore)
+    : // eslint-disable-next-line react-hooks/rules-of-hooks -- fixed at router creation
+      React.useSyncExternalStore(
+        scope[1 /* subscribe */],
+        getLinkState,
+        getHydrationState || getLinkState,
+      )
   const externalLink = isActive === undefined && href
   const linkDisabled = disabled || href === undefined
 
